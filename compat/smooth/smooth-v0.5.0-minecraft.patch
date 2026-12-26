@@ -1,0 +1,29 @@
+diff --git a/crates/platform/src/wins.rs b/crates/platform/src/wins.rs
+index 5edf8c7..3d30da6 100644
+--- a/crates/platform/src/wins.rs
++++ b/crates/platform/src/wins.rs
+@@ -343,6 +343,11 @@ fn is_fullscreen_window(class: &str, style: WINDOW_STYLE, zoomed: bool, r: RECT,
+     if matches!(class, "Progman" | "WorkerW" | "Shell_TrayWnd" | "XamlExplorerHostIslandWindow" | "IslandWindow" | "Windows.UI.Core.CoreWindow" | "ForegroundStaging" | "MultitaskingViewFrame") {
+         return false;
+     }
++    // GLFW windowed borderless mode keeps the Windows system menu and resize buttons,
++    // unlike exclusive GLFW fullscreen (WS_POPUP). Keep our edge and keyboard available.
++    if (class == "GLFW30" || class == "SDL_app" || class.starts_with("LWJGL")) && !style.contains(WS_POPUP) && style.contains(WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX) {
++        return false;
++    }
+     // Programs that draw their own title bar clear `WS_CAPTION`, or resize to `rcWork` without
+     // `WS_MAXIMIZE`, and while the taskbar is hidden `rcWork` is the whole screen.
+     // Being maximised alone says nothing: a browser that was maximised still is while it plays a video in full
+@@ -571,6 +576,12 @@ mod tests {
+         let over = RECT { left: -7, top: -7, right: 2567, bottom: 1607 };
+         assert!(is_fullscreen_window("Chrome_WidgetWin_1", WS_POPUP, false, screen, screen));
+         assert!(is_fullscreen_window("UnityWndClass", WINDOW_STYLE(0), false, screen, screen));
++        assert!(!is_fullscreen_window("GLFW30", WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, false, screen, screen));
++        assert!(is_fullscreen_window("GLFW30", WS_POPUP, false, screen, screen));
++        assert!(!is_fullscreen_window("LWJGL", WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, false, screen, screen));
++        assert!(is_fullscreen_window("LWJGL", WS_POPUP, false, screen, screen));
++        assert!(!is_fullscreen_window("SDL_app", WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, false, screen, screen));
++        assert!(is_fullscreen_window("SDL_app", WS_POPUP, false, screen, screen));
+         assert!(is_fullscreen_window("Chrome_WidgetWin_1", WS_MAXIMIZE | WS_SYSMENU, true, screen, screen), "a video in a browser that was maximised");
+         assert!(!is_fullscreen_window("Chrome_WidgetWin_1", WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZE, true, over, screen));
+         assert!(!is_fullscreen_window("Chrome_WidgetWin_1", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZE, true, screen, screen));

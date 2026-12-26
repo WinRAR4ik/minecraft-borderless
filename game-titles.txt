@@ -1,0 +1,3 @@
+# Optional: add the exact beginning of a custom Minecraft window title, one per line.
+# Only Java SDL/GLFW/LWJGL windows are eligible. Example:
+# My Custom Modpack
